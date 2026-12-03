@@ -1026,3 +1026,31 @@ you can chek by clicking there on that profile iconm and credits will show
   - Created `start_bot_hidden.vbs` launching `C:\Python314\pythonw.exe` silently (`window=0`) on `telegram_bot.py`.
   - Installed `ApexCineGenTelegramBot.vbs` into Windows Startup (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`) and added `enable_boot_autostart.bat` / `disable_boot_autostart.bat`.
   - Added `pythonw.exe` null-console `stdout`/`stderr` redirection to `bot_autostart.log` and an atomic localhost socket lock (`127.0.0.1:47921`) in `telegram_bot.py` `main()` to guarantee only one `@sheruautobot` instance runs at a time without `409 Conflict`.
+
+### Phase 26: Flow Reliability, Anthropomorphic Animal Rule, Multi-Video Batch Delivery, Cast Selector (Sheru / Relatives / Mix) & GitHub Sync (2026-12-03)
+- **User Prompts:**
+  - `see another crash you are just wasting my credits bro`
+  - `also in videos the chatracter isnt rendering as sheru it is rendering as a human so fi this in promopt too and lll to relatives`
+  - `so the batc h generation is in progeress and make sure it giev me all videos with commands`
+  - `will it deliever my all three videos with proper batch knowledge and commands`
+  - `okay you send me it in telegram then okay`
+  - `okay oputh tokmn also expired`
+  - `ok i did send all 3 batch one and publish them instantly and send me tg notidication of published`
+  - `ok sop fixes a[pplioes also`
+  - `so i also wanna add in telgram r boit like t now shifts fully to sheru relatuives not sheru any,more si ui will getto choose which to generate the ashetru and or uts relatives`
+  - `git push`
+- **Solution & Fix:**
+  - **Flow Crash & 0-Byte Download Guard (`run_all.py`):**
+    - Connected CDP over IPv6/IPv4 (`127.0.0.1:9222` / `[::1]:9222`), increased `New project` navigation wait to `45s`, expanded `720p` download timeout to `240s`, enforced `> 1 MB` file-size verification to reject 0-byte downloads, and hardened `ffprobe` parsing.
+  - **Mandatory Anthropomorphic Animal Rule (`config.py`):**
+    - Added **Rule 4** to both 2-Clip (`MASTER_PROMPT_TEMPLATE`) and 3-Clip (`MASTER_PROMPT_TEMPLATE_3CLIPS`) templates requiring explicit anthropomorphic animal descriptions in every clip (real lion fur/mane/muzzle/snout for Sheru and real animal heads/fur/horns/scales for relatives & rivals; never human faces).
+  - **Multi-Video Batch Delivery & UTF-8 Subprocess Fix (`telegram_bot.py`):**
+    - Updated batch worker to parse every `FINAL_VIDEO:` line in `run_all.py` output and send each generated `.mp4` video individually to Telegram with its full 4-button action deck (`Approve & Schedule`, `View Tags & Info`, `Publish Instantly`, `Send Thumbnail & Docs`).
+    - Forced `python.exe` with UTF-8 pipe encoding when spawning `run_all.py` from `pythonw.exe` background daemon.
+  - **Live Credit Check & YouTube OAuth Recovery:**
+    - Connected `handle_check_credits()` to `ensure_chrome_connected()` so `/credits` fetches live Google Flow balance even when Chrome isn't already open.
+    - Refreshed expired `youtube_token.pickle` via `refresh_youtube_token.py`, published the 3 batch Shorts instantly via YouTube Data API v3, and sent Telegram notifications with direct Shorts links.
+  - **Interactive Cast Selector (`telegram_bot.py`, `gemini_evaluator.py`, `run_all.py`, `config.py`):**
+    - Added Cast selection step (`🦁 Sheru Only`, `🦊 Relatives Only`, `🎭 Mix / Random`) to both single generation (`gen_cast:`) and batch generation (`batch_cast:`) in Telegram, wired through `--cast <sheru|relatives|mix>` in `run_all.py` and `cast_mode` in `gemini_evaluator.py`.
+  - **GitHub Sync:**
+    - Verified zero secrets via `git grep` and pushed commit `7a283ef` to `https://github.com/mehaksandhudev/apex-cinegen-pro` (`main`).
