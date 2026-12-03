@@ -195,19 +195,22 @@ class TelegramStudioBot:
             ]
         }
 
-def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = None, batch_count: int = 1, upload_yt: bool = False, num_clips: int = 2):
+def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = None, batch_count: int = 1, upload_yt: bool = False, num_clips: int = 2, cast_mode: str = "mix"):
     global CURRENT_STATE
     CURRENT_STATE["is_busy"] = True
 
     try:
         topic_info = f"'{custom_topic}'" if custom_topic else "Autonomous Viral Selection"
         duration_label = f"{num_clips} Clips ({num_clips * 10}s + Outro)"
+        cast_labels = {"sheru": "🦁 Classic Sheru Bhai", "relatives": "👨‍👩‍👧 Sheru's Relatives", "mix": "🎲 Mixed Universe"}
+        cast_label = cast_labels.get(cast_mode, "🎲 Mixed Universe")
         bot.send_message(
             chat_id,
             f"🎬 <b>APEX CINEGEN PRO — PRODUCTION ENGINE</b>\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"👑 <b>Lead Architect</b>: Mehak Sandhu (@mehaksandhudev)\n"
             f"🚀 <b>Launching Autonomous Pipeline</b>\n"
+            f"• <b>Cast</b>: {cast_label}\n"
             f"• <b>Format</b>: {duration_label}\n"
             f"• <b>Batch Count</b>: {batch_count}\n"
             f"• <b>Topic</b>: {topic_info}\n"
@@ -215,7 +218,8 @@ def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = Non
             f"<i>Live milestone telemetry active...</i>"
         )
 
-        cmd = [sys.executable, "-u", str(BASE_DIR / "run_all.py"), "--clips", str(num_clips)]
+        py_exe = str(Path(sys.executable).with_name("python.exe")) if sys.executable.lower().endswith("pythonw.exe") else sys.executable
+        cmd = [py_exe, "-u", str(BASE_DIR / "run_all.py"), "--clips", str(num_clips), "--cast", cast_mode]
         if batch_count > 1:
             cmd.extend(["--batch", str(batch_count)])
         if custom_topic:
@@ -223,17 +227,24 @@ def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = Non
         if upload_yt:
             cmd.append("--upload")
 
-        process = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            cwd=str(BASE_DIR)
-        )
+        popen_kwargs = {
+            "stdout": subprocess.PIPE,
+            "stderr": subprocess.STDOUT,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+            "bufsize": 1,
+            "cwd": str(BASE_DIR),
+        }
+        if sys.platform == "win32":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+
+        process = subprocess.Popen(cmd, **popen_kwargs)
 
         total_steps = 7 if num_clips == 3 else 6
         sent_steps = set()
+        sent_videos = set()
+        run_start_time = time.time() - 2
         output_lines = []
         for line in process.stdout:
             clean_line = line.strip()
@@ -241,6 +252,11 @@ def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = Non
                 continue
             output_lines.append(clean_line)
             print(f"  [Worker] {clean_line}")
+
+            if "EXECUTING BATCH ITERATION" in clean_line:
+                sent_steps.clear()
+                bot.send_message(chat_id, f"🔄 <b>{clean_line}</b>")
+                continue
 
             if "GATE" in clean_line or "Step" in clean_line:
                 CURRENT_STATE["current_task"] = clean_line
@@ -272,60 +288,80 @@ def run_pipeline_worker(bot: TelegramStudioBot, chat_id, custom_topic: str = Non
         process.wait()
 
         if process.returncode == 0:
-            recent_mp4s = sorted(OUTPUT_DIR.glob("sheru_final_*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
-            if recent_mp4s:
-                latest_video = recent_mp4s[0]
-                CURRENT_STATE["last_video"] = latest_video
-
-                base_stem = latest_video.stem
-                thumb_path = OUTPUT_DIR / f"{base_stem}_thumbnail.jpg"
-                info_path = OUTPUT_DIR / f"{base_stem}_info.txt"
-
-                caption_title = "Sheru Bhai Revenge Flex"
-                if info_path.exists():
-                    try:
-                        info_text = info_path.read_text(encoding="utf-8")
-                        lines = [l.strip() for l in info_text.splitlines() if l.strip()]
-                        for l in lines:
-                            if l.startswith("1."):
-                                caption_title = l[2:].strip()
-                                break
-                    except Exception:
-                        pass
-
-                yt_link = ""
-                for line in output_lines:
-                    if "youtu.be" in line or "youtube.com/shorts" in line or "studio.youtube.com" in line:
-                        yt_link = line.split("--> Link:")[-1].strip() if "--> Link:" in line else line.strip()
-
-                bot.send_message(chat_id, f"✅ <b>[Step {total_steps}/{total_steps}] All Steps Complete! Sending Your Video...</b>")
-
-                approx_sec = f"{num_clips * 10 + 10}s"
-                post_kb = {
-                    "inline_keyboard": [
-                        [
-                            {"text": "🚀 Approve & Schedule (9 PM IST)", "callback_data": f"approve_sched:{latest_video.name}"},
-                            {"text": "🏷️ View Tags & Info", "callback_data": f"view_meta:{latest_video.name}"}
-                        ],
-                        [
-                            {"text": "📸 Send Thumbnail & Docs", "callback_data": f"send_assets:{latest_video.name}"},
-                            {"text": "📤 Publish Instantly", "callback_data": f"publish_now:{latest_video.name}"}
-                        ],
-                        [
-                            {"text": "📹 All Videos", "callback_data": "btn_videos"},
-                            {"text": "🎬 Generate Another", "callback_data": "btn_generate"}
-                        ]
-                    ]
-                }
-                bot.send_video(
-                    chat_id,
-                    latest_video,
-                    caption=f"🔥 <b>{caption_title}</b>\n⏱️ ~{approx_sec} 720p | Ready for YouTube Shorts & Reels\n\n👇 <i>Watch above, or tap below for Thumbnail, Tags, or YouTube Scheduling:</i>",
-                    thumb_path=thumb_path if thumb_path.exists() else None,
-                    reply_markup=post_kb
+            # Deliver ALL newly created timestamped videos from this run (supports batch 2..10!)
+            new_mp4s = sorted(
+                [
+                    p for p in OUTPUT_DIR.glob("sheru_final_2*.mp4")
+                    if p.stat().st_mtime >= run_start_time and p.stat().st_size > 1000000
+                ],
+                key=lambda p: p.stat().st_mtime
+            )
+            if not new_mp4s:
+                fallback = sorted(
+                    [p for p in OUTPUT_DIR.glob("sheru_final_*.mp4") if p.name != "sheru_final_complete.mp4" and p.stat().st_size > 1000000],
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True
                 )
+                if fallback:
+                    new_mp4s = [fallback[0]]
 
-                if yt_link:
+            if new_mp4s:
+                bot.send_message(chat_id, f"✅ <b>[Step {total_steps}/{total_steps}] All Steps Complete! Sending {len(new_mp4s)} Video(s)...</b>")
+                approx_sec = f"{num_clips * 10 + 10}s"
+
+                for idx, vid_path in enumerate(new_mp4s, 1):
+                    if vid_path.name in sent_videos:
+                        continue
+                    sent_videos.add(vid_path.name)
+                    CURRENT_STATE["last_video"] = vid_path
+
+                    base_stem = vid_path.stem
+                    thumb_path = OUTPUT_DIR / f"{base_stem}_thumbnail.jpg"
+                    info_path = OUTPUT_DIR / f"{base_stem}_info.txt"
+
+                    caption_title = "Sheru Bhai Revenge Flex"
+                    if info_path.exists():
+                        try:
+                            info_text = info_path.read_text(encoding="utf-8")
+                            lines = [l.strip() for l in info_text.splitlines() if l.strip()]
+                            for l in lines:
+                                if l.startswith("1."):
+                                    caption_title = l[2:].strip()
+                                    break
+                        except Exception:
+                            pass
+
+                    batch_prefix = f"[{idx}/{len(new_mp4s)}] " if len(new_mp4s) > 1 else ""
+                    post_kb = {
+                        "inline_keyboard": [
+                            [
+                                {"text": "🚀 Approve & Schedule (9 PM IST)", "callback_data": f"approve_sched:{vid_path.name}"},
+                                {"text": "🏷️ View Tags & Info", "callback_data": f"view_meta:{vid_path.name}"}
+                            ],
+                            [
+                                {"text": "📸 Send Thumbnail & Docs", "callback_data": f"send_assets:{vid_path.name}"},
+                                {"text": "📤 Publish Instantly", "callback_data": f"publish_now:{vid_path.name}"}
+                            ],
+                            [
+                                {"text": "📹 All Videos", "callback_data": "btn_videos"},
+                                {"text": "🎬 Generate Another", "callback_data": "btn_generate"}
+                            ]
+                        ]
+                    }
+                    bot.send_video(
+                        chat_id,
+                        vid_path,
+                        caption=f"🔥 <b>{batch_prefix}{caption_title}</b>\n⏱️ ~{approx_sec} 720p | Ready for YouTube Shorts & Reels\n\n👇 <i>Watch above, or tap below for Thumbnail, Tags, or YouTube Scheduling:</i>",
+                        thumb_path=thumb_path if thumb_path.exists() else None,
+                        reply_markup=post_kb
+                    )
+
+                yt_links = [
+                    line.split("--> Link:")[-1].strip() if "--> Link:" in line else line.strip()
+                    for line in output_lines
+                    if "youtu.be" in line or "youtube.com/shorts" in line or "studio.youtube.com" in line
+                ]
+                for yt_link in yt_links:
                     bot.send_message(
                         chat_id,
                         f"🎉 <b>YouTube Upload Successful!</b>\n"
@@ -352,14 +388,19 @@ def handle_check_credits(bot: TelegramStudioBot, chat_id: Any):
     details = None
     try:
         from playwright.sync_api import sync_playwright
+        from run_all import ensure_chrome_connected
         from flow_credits import get_exact_credit_details
         with sync_playwright() as p:
-            browser = p.chromium.connect_over_cdp("http://127.0.0.1:9222")
-            flow_pages = [pg for pg in browser.contexts[0].pages if "flow.google.com" in pg.url]
-            if flow_pages:
-                details = get_exact_credit_details(flow_pages[0])
-    except Exception:
-        pass
+            browser = ensure_chrome_connected(p)
+            ctx = browser.contexts[0]
+            flow_pages = [pg for pg in ctx.pages if "flow.google.com" in pg.url]
+            flow_page = flow_pages[0] if flow_pages else ctx.new_page()
+            if not flow_pages or "/about" in flow_page.url:
+                flow_page.goto("https://flow.google.com")
+                time.sleep(3)
+            details = get_exact_credit_details(flow_page)
+    except Exception as ex:
+        log(f"Live credit check fallback: {ex}")
 
     if not details or not details.get("success"):
         from flow_credits import get_exact_credit_details
@@ -368,8 +409,10 @@ def handle_check_credits(bot: TelegramStudioBot, chat_id: Any):
     if details and details.get("credits") is not None:
         user_line = f"• 👤 <b>Account</b>: {details.get('user', 'Mehak Sandhu')} ({details.get('email', 'mehaksandhudev@gmail.com')})\n"
         reset_line = f"• 🔄 <b>Next Reset</b>: {details.get('reset_date', 'Dec 7 at 12:46 AM')}\n"
-        est_clips = details['credits'] // 2
-        cached_tag = " <i>(Cached Sync)</i>" if details.get("cached") else " <i>(Live)</i>"
+        est_2clip = details['credits'] // 30
+        est_3clip = details['credits'] // 45
+        ts = details.get("timestamp")
+        cached_tag = f" <i>(Cached: {ts})</i>" if details.get("cached") and ts else (" <i>(Cached Sync)</i>" if details.get("cached") else " <i>(Live)</i>")
 
         msg = (
             f"💳 <b>GOOGLE FLOW CREDITS TELEMETRY</b>{cached_tag}\n"
@@ -378,7 +421,7 @@ def handle_check_credits(bot: TelegramStudioBot, chat_id: Any):
             f"• 💎 <b>Plan</b>: Google Flow {details.get('tier', 'PRO')} Tier\n"
             f"• ⚡ <b>Available Balance</b>: <b>{details['credits']} Credits</b>\n"
             f"{reset_line}"
-            f"• 🎬 <b>Estimated Capacity</b>: ~{est_clips} full video generations\n"
+            f"• 🎬 <b>Estimated Capacity</b>: ~{est_2clip} (2-Clip) / ~{est_3clip} (3-Clip)\n"
             f"━━━━━━━━━━━━━━━━━━━━\n"
             f"✅ <i>Compute engine operational and ready for batch runs.</i>"
         )
@@ -700,6 +743,24 @@ def handle_upload_action(bot: TelegramStudioBot, chat_id: Any, video_name: Optio
     handle_approve_and_schedule(bot, chat_id, target_name, privacy_status="private", schedule=True)
 
 def main():
+    # Handle pythonw.exe (no console) by redirecting stdout/stderr to bot_autostart.log
+    if sys.stdout is None or sys.stderr is None:
+        _log_f = open(BASE_DIR / "bot_autostart.log", "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = _log_f
+        if sys.stderr is None:
+            sys.stderr = _log_f
+
+    # Prevent duplicate Telegram bot instances (409 Conflict) using atomic loopback lock
+    import socket
+    _lock_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        _lock_sock.bind(("127.0.0.1", 47921))
+        _lock_sock.listen(1)
+    except OSError:
+        print("[!] Telegram Bot @sheruautobot is already running in the background. Exiting duplicate.")
+        sys.exit(0)
+
     print_creator_terminal_banner(project_name="APEX CINEGEN — TELEGRAM STUDIO CONTROLLER")
     token = TELEGRAM_BOT_TOKEN
     if not token:
@@ -725,6 +786,7 @@ def main():
                     cb_id = cb["id"]
                     data = cb.get("data", "")
                     chat_id = cb["message"]["chat"]["id"]
+                    log(f"Received callback from {chat_id}: '{data}'")
 
                     bot.answer_callback(cb_id, text="Processing command...")
 
@@ -747,9 +809,33 @@ def main():
                         else:
                             kb = {
                                 "inline_keyboard": [
-                                    [{"text": "🎬 2 Clips (20s + Outro) • Fast", "callback_data": "gen_mode:2"}],
-                                    [{"text": "🎞️ 3 Clips (30s + Outro) • Epic", "callback_data": "gen_mode:3"}],
+                                    [{"text": "🦁 Classic Sheru Bhai Only", "callback_data": "gen_cast:sheru"}],
+                                    [{"text": "👨‍👩‍👧 Sheru's Relatives / Family", "callback_data": "gen_cast:relatives"}],
+                                    [{"text": "🎲 Mixed (Sheru + Relatives)", "callback_data": "gen_cast:mix"}],
                                     [{"text": "🔙 Back to Menu", "callback_data": "btn_menu"}]
+                                ]
+                            }
+                            bot.send_message(
+                                chat_id,
+                                "🎭 <b>SELECT CHARACTER / UNIVERSE</b>\n"
+                                "━━━━━━━━━━━━━━━━━━━━\n"
+                                "• <b>Classic Sheru Bhai:</b> Pure Sheru vs Rivals\n"
+                                "• <b>Sheru's Relatives:</b> Sister, Wife, Son, Dadi & Relatives\n"
+                                "• <b>Mixed:</b> Best of both worlds\n\n"
+                                "👇 <i>Choose who stars in this episode:</i>",
+                                reply_markup=kb
+                            )
+
+                    elif data.startswith("gen_cast:"):
+                        if CURRENT_STATE["is_busy"]:
+                            bot.send_message(chat_id, f"⚠️ Studio is busy: <i>{CURRENT_STATE['current_task']}</i>")
+                        else:
+                            cast_mode = data.split("gen_cast:")[-1]
+                            kb = {
+                                "inline_keyboard": [
+                                    [{"text": "🎬 2 Clips (20s + Outro) • Fast", "callback_data": f"gen_mode:2:{cast_mode}"}],
+                                    [{"text": "🎞️ 3 Clips (30s + Outro) • Epic", "callback_data": f"gen_mode:3:{cast_mode}"}],
+                                    [{"text": "🔙 Change Cast", "callback_data": "btn_generate"}]
                                 ]
                             }
                             bot.send_message(
@@ -766,8 +852,10 @@ def main():
                         if CURRENT_STATE["is_busy"]:
                             bot.send_message(chat_id, f"⚠️ Studio is busy: <i>{CURRENT_STATE['current_task']}</i>")
                         else:
-                            num_clips = int(data.split("gen_mode:")[-1])
-                            t = threading.Thread(target=run_pipeline_worker, args=(bot, chat_id, None, 1, False, num_clips))
+                            parts = data.split(":")
+                            num_clips = int(parts[1])
+                            cast_mode = parts[2] if len(parts) > 2 else "mix"
+                            t = threading.Thread(target=run_pipeline_worker, args=(bot, chat_id, None, 1, False, num_clips, cast_mode))
                             t.daemon = True
                             t.start()
 
@@ -805,14 +893,37 @@ def main():
                             b_cnt = int(data.split("batch_count:")[-1])
                             kb = {
                                 "inline_keyboard": [
-                                    [{"text": f"🎬 {b_cnt}x Videos • 2 Clips Each (20s + Outro)", "callback_data": f"run_batch:{b_cnt}:2"}],
-                                    [{"text": f"🎞️ {b_cnt}x Videos • 3 Clips Each (30s + Outro)", "callback_data": f"run_batch:{b_cnt}:3"}],
+                                    [{"text": "🦁 Classic Sheru Bhai Only", "callback_data": f"batch_cast:{b_cnt}:sheru"}],
+                                    [{"text": "👨‍👩‍👧 Sheru's Relatives / Family", "callback_data": f"batch_cast:{b_cnt}:relatives"}],
+                                    [{"text": "🎲 Mixed (Sheru + Relatives)", "callback_data": f"batch_cast:{b_cnt}:mix"}],
                                     [{"text": "🔙 Change Count", "callback_data": "btn_batch_menu"}]
                                 ]
                             }
                             bot.send_message(
                                 chat_id,
-                                f"⚡ <b>BATCH SIZE: {b_cnt} VIDEOS</b>\n"
+                                f"🎭 <b>BATCH SIZE: {b_cnt} VIDEOS — CHOOSE CAST</b>\n"
+                                f"━━━━━━━━━━━━━━━━━━━━\n"
+                                f"Who should star in these <b>{b_cnt}</b> videos?",
+                                reply_markup=kb
+                            )
+
+                    elif data.startswith("batch_cast:"):
+                        if CURRENT_STATE["is_busy"]:
+                            bot.send_message(chat_id, f"⚠️ Studio is busy: <i>{CURRENT_STATE['current_task']}</i>")
+                        else:
+                            parts = data.split(":")
+                            b_cnt = int(parts[1])
+                            cast_mode = parts[2]
+                            kb = {
+                                "inline_keyboard": [
+                                    [{"text": f"🎬 {b_cnt}x Videos • 2 Clips Each (20s + Outro)", "callback_data": f"run_batch:{b_cnt}:2:{cast_mode}"}],
+                                    [{"text": f"🎞️ {b_cnt}x Videos • 3 Clips Each (30s + Outro)", "callback_data": f"run_batch:{b_cnt}:3:{cast_mode}"}],
+                                    [{"text": "🔙 Change Cast", "callback_data": f"batch_count:{b_cnt}"}]
+                                ]
+                            }
+                            bot.send_message(
+                                chat_id,
+                                f"⚡ <b>BATCH: {b_cnt} VIDEOS ({cast_mode.upper()})</b>\n"
                                 f"━━━━━━━━━━━━━━━━━━━━\n"
                                 f"Now choose the clip format for all <b>{b_cnt}</b> videos:",
                                 reply_markup=kb
@@ -825,7 +936,8 @@ def main():
                             parts = data.split(":")
                             b_cnt = int(parts[1])
                             num_clips = int(parts[2])
-                            t = threading.Thread(target=run_pipeline_worker, args=(bot, chat_id, None, b_cnt, False, num_clips))
+                            cast_mode = parts[3] if len(parts) > 3 else "mix"
+                            t = threading.Thread(target=run_pipeline_worker, args=(bot, chat_id, None, b_cnt, False, num_clips, cast_mode))
                             t.daemon = True
                             t.start()
 
@@ -1114,6 +1226,7 @@ def main():
                     bot.send_message(chat_id, "Send /menu or /start to open the interactive studio deck.", reply_markup=bot.get_studio_keyboard())
 
         except Exception as e:
+            log(f"Polling loop error: {e}")
             time.sleep(2)
 
 if __name__ == "__main__":

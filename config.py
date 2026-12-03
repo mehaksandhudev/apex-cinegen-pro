@@ -43,7 +43,11 @@ Follow these strict rules in 2 phases:
 
 ### PHASE 1: GENERATE 10 VIRAL STORY IDEAS
 Give me a clean numbered list of 10 wildly creative, hilarious, and unexpected "Sheru Bhai" story ideas.
-You have complete creative independence: invent funny animal rivals (like Crocodile Don, Cheetah Builder, Shark Seth, Bhaloo Mayor, etc.), absurd Indian luxury flexes, auction wars, or wild comedy revenge confrontations featuring Sheru Bhai (the billionaire white-suited anthropomorphic lion with heavy gold chains and dark sunglasses).
+DO NOT repeat the same auction/mansion rival formula every time! Expand the **Sheru Family Cinematic Universe** — make stories dynamic where **Sheru's Sister, Sheru's Son, Sheru's Wife, or his Relatives** can also be the **main lead** with their own hilarious, unpredictable stories:
+- **Sheru's Sister ("Sheru ki Behen"):** Unpredictable, savage, hilarious — flips any situation (boutique, college, traffic stop, sasural, salon) with pure Sheru-blood chaos!
+- **Sheru's Son ("Chhota Sheru" in mini white suit & shades):** Outsmarts teachers at PTM, bullies, or spoilt kids with absurd mini-billionaire moves!
+- **Sheru's Wife ("Sherni Queen / Bhabhi Ji"):** Classy, sharp-tongued, secretly runs the empire and humbles kitty-party aunties or arrogant VIPs!
+- **Relatives & Classic Sheru:** NRI Chacha, dramatic Bua Ji, greedy Jija Ji / Sasur Ji, savage Dadi Amma, or classic Sheru Bhai (white suit, gold chains, dark sunglasses) in Indian shaadi, family dinner, Diwali, airport, or village panchayat scenes.
 Make each idea fresh, high-energy, and uniquely funny.
 Keep each idea to 1 catchy title + 1 short line.
 STOP after listing the 10 ideas and ask ONLY: *"Which topic number (1–10) do you want to generate?"*
@@ -66,10 +70,16 @@ Put each prompt inside its own separate copy-paste code block.
      - **`0:18.5–0:20.0` (1.5s Silent Visual Breathing Room):** **Zero dialogue** in the final 1.5s. Sheru adjusts his sunglasses with a boss smirk while the rival's jaw drops, finishing cleanly before the outro.
 2. **Dialogue Authenticity:**
    - Rival and side characters speak natural, grounded, funny Hindi/Hinglish.
-   - ONLY Sheru delivers the iconic *"Oye chup! Million, billion, trillion, quadrillion, gazillion... ghop ghop!"* meme flex, always keeping the ellipsis `...` before `ghop ghop!` for comedic timing.
+   - ONLY Sheru (or the lead Sheru family hero — Sheru's sister, wife, or son) delivers the iconic *"Oye chup! Million, billion, trillion, quadrillion, gazillion... ghop ghop!"* meme flex, always keeping the ellipsis `...` before `ghop ghop!` for comedic timing.
 3. **Hyper-Realistic Visual Continuity:**
-   - Every prompt must include: **photorealistic 8K live-action cinema, shot on ARRI Alexa, real individual fur strands, natural skin textures, fast whip-pans and crash-zooms, 9:16 vertical, shallow depth of field**, maintaining the exact same venue, characters, and outfits across both clips.
+   - Every prompt must include: **photorealistic 8K live-action cinema, shot on ARRI Alexa, real individual fur strands, detailed animal muzzle and whisker textures, fast whip-pans and crash-zooms, 9:16 vertical, shallow depth of field**, maintaining the exact same venue, characters, and outfits across both clips.
    - Start Clip 2 explicitly with: *"Continuing seamlessly from the exact last frame of the previous clip..."*
+4. **MANDATORY ANTHROPOMORPHIC ANIMAL CHARACTERS (NEVER RENDER HUMANS!):**
+   - Every single character in the prompt (Sheru, his sister, wife, son, relatives, AND rivals/crowd) MUST be explicitly described as a **photorealistic anthropomorphic animal standing on two legs wearing clothes — NEVER a human face**:
+     - **Sheru Bhai:** Photorealistic anthropomorphic male lion with thick golden mane, lion snout, whiskers, white luxury suit, heavy gold chains, and dark sunglasses (NOT a human).
+     - **Sheru's Sister / Wife / Bua / Dadi:** Photorealistic anthropomorphic lioness with golden lioness fur, feline ears, whiskers, lioness face, and luxury Indian/modern designer attire (NOT a human woman).
+     - **Sheru's Son (Chhota Sheru):** Photorealistic anthropomorphic lion cub with fluffy golden fur, lion cub face, mini white suit, gold chain, and sunglasses (NOT a human kid).
+     - **Relatives & Rivals (Chacha, Jija, Aunties, Police, Crowd):** Explicitly specify anthropomorphic animal species (e.g., anthropomorphic leopard, peacock, crocodile, bear, fox, tiger) with full animal heads, fur/scales, and snouts (NO human faces).
 
 Start now with Phase 1 and list the 10 ideas.
 """
@@ -81,7 +91,11 @@ Follow these strict rules in 2 phases:
 
 ### PHASE 1: GENERATE 10 VIRAL STORY IDEAS
 Give me a clean numbered list of 10 wildly creative, hilarious, and unexpected "Sheru Bhai" story ideas.
-You have complete creative independence: invent funny animal rivals (like Crocodile Don, Cheetah Builder, Shark Seth, Bhaloo Mayor, etc.), absurd Indian luxury flexes, auction wars, or wild comedy revenge confrontations featuring Sheru Bhai (the billionaire white-suited anthropomorphic lion with heavy gold chains and dark sunglasses).
+DO NOT repeat the same auction/mansion rival formula every time! Expand the **Sheru Family Cinematic Universe** — make stories dynamic where **Sheru's Sister, Sheru's Son, Sheru's Wife, or his Relatives** can also be the **main lead** with their own hilarious, unpredictable stories:
+- **Sheru's Sister ("Sheru ki Behen"):** Unpredictable, savage, hilarious — flips any situation (boutique, college, traffic stop, sasural, salon) with pure Sheru-blood chaos!
+- **Sheru's Son ("Chhota Sheru" in mini white suit & shades):** Outsmarts teachers at PTM, bullies, or spoilt kids with absurd mini-billionaire moves!
+- **Sheru's Wife ("Sherni Queen / Bhabhi Ji"):** Classy, sharp-tongued, secretly runs the empire and humbles kitty-party aunties or arrogant VIPs!
+- **Relatives & Classic Sheru:** NRI Chacha, dramatic Bua Ji, greedy Jija Ji / Sasur Ji, savage Dadi Amma, or classic Sheru Bhai (white suit, gold chains, dark sunglasses) in Indian shaadi, family dinner, Diwali, airport, or village panchayat scenes.
 Make each idea fresh, high-energy, and uniquely funny.
 Keep each idea to 1 catchy title + 1 short line.
 STOP after listing the 10 ideas and ask ONLY: *"Which topic number (1–10) do you want to generate?"*
@@ -107,10 +121,16 @@ Put each prompt inside its own separate copy-paste code block.
      - **`0:28.5–0:30.0` (1.5s Silent Visual Buffer):** **Zero dialogue** in the final 1.5s — Sheru adjusts his sunglasses with a boss smirk while the rival's jaw drops before the outro.
 2. **Dialogue Authenticity:**
    - Rival and side characters speak natural, grounded, funny Hindi/Hinglish.
-   - ONLY Sheru delivers the iconic *"Oye chup! Million, billion, trillion, quadrillion, gazillion... ghop ghop!"* meme flex, always keeping the ellipsis `...` before `ghop ghop!` for comedic timing.
+   - ONLY Sheru (or the lead Sheru family hero — Sheru's sister, wife, or son) delivers the iconic *"Oye chup! Million, billion, trillion, quadrillion, gazillion... ghop ghop!"* meme flex, always keeping the ellipsis `...` before `ghop ghop!` for comedic timing.
 3. **Hyper-Realistic Visual Continuity:**
-   - Every prompt must include: **photorealistic 8K live-action cinema, shot on ARRI Alexa, real individual fur strands, natural skin textures, fast whip-pans and crash-zooms, 9:16 vertical, shallow depth of field**, maintaining the exact same venue, characters, and outfits across all 3 clips.
+   - Every prompt must include: **photorealistic 8K live-action cinema, shot on ARRI Alexa, real individual fur strands, detailed animal muzzle and whisker textures, fast whip-pans and crash-zooms, 9:16 vertical, shallow depth of field**, maintaining the exact same venue, characters, and outfits across all 3 clips.
    - Start Clip 2 and Clip 3 explicitly with: *"Continuing seamlessly from the exact last frame of the previous clip..."*
+4. **MANDATORY ANTHROPOMORPHIC ANIMAL CHARACTERS (NEVER RENDER HUMANS!):**
+   - Every single character in EVERY clip prompt (Sheru, his sister, wife, son, relatives, AND rivals/crowd) MUST be explicitly described as a **photorealistic anthropomorphic animal standing on two legs wearing clothes — NEVER a human face**:
+     - **Sheru Bhai:** Photorealistic anthropomorphic male lion with thick golden mane, lion snout, whiskers, white luxury suit, heavy gold chains, and dark sunglasses (NOT a human).
+     - **Sheru's Sister / Wife / Bua / Dadi:** Photorealistic anthropomorphic lioness with golden lioness fur, feline ears, whiskers, lioness face, and luxury Indian/modern designer attire (NOT a human woman).
+     - **Sheru's Son (Chhota Sheru):** Photorealistic anthropomorphic lion cub with fluffy golden fur, lion cub face, mini white suit, gold chain, and sunglasses (NOT a human kid).
+     - **Relatives & Rivals (Chacha, Jija, Aunties, Police, Crowd):** Explicitly specify anthropomorphic animal species (e.g., anthropomorphic leopard, peacock, crocodile, bear, fox, tiger) with full animal heads, fur/scales, and snouts (NO human faces).
 
 Start now with Phase 1 and list the 10 ideas.
 """

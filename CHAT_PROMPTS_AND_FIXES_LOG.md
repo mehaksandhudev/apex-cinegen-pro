@@ -997,3 +997,32 @@ you can chek by clicking there on that profile iconm and credits will show
   - Updated `evaluate_and_pick_topic(..., num_clips=...)` in `gemini_evaluator.py` for 20s 2-clip vs 30s 3-clip evaluation.
   - Updated `telegram_bot.py` milestone alerts to dynamically track `1/6..6/6` (2-Clip) and `1/7..7/7` (3-Clip) without duplicate `[Step 3/6]` messages, and changed final delivery to send the playable `.mp4` video cleanly at the end with an on-demand `[ 📸 Send Thumbnail & Docs ]` button (`send_assets:<name>`).
   - Moved all 15 test/debug/legacy scripts cleanly into `tests/` (zero deletions), rewrote `README.md` in `mehaksandhudev` GitHub style with Shields.io badges & Mermaid architecture diagram, and updated `CHAT_PROMPTS_AND_FIXES_LOG.md`.
+
+### Phase 24: Zero-Secrets GitHub Release, Audio-Enabled Showcase MP4s & `faceless-youtube-automation` README Style (2026-11-25)
+- **User Prompts:**
+  - `ok in readme add the examples with video in it so people an see what it can make the 2 clip and the 3 clip the telewgramexamples like the stuff`
+  - `and also in mehaksandhudev reqdme style you didnt add suport and also sponsor button as on my repo so doi all the stuff too man`
+  - `and at last lets push it to github and also add if they wanna set it up the can contact me throught portfolio or a email and also make sure our no secrets get ppushed`
+  - `ah i thoiught there will be a video here and also i think videos should be up there after description of project`
+  - `the videos giving no sound like they are just playing and also laggy so please fix them perfectly`
+  - `you changed the license one too i liked the previous one here so please fdo`
+  - `bro in icense i told you to do the previous commit one not mit`
+  - `https://github.com/mehaksandhudev/faceless-youtube-automation see my this repo readme so clen and well structured so please do lie thois`
+  - `the second vdieo is also uloaded on yt`
+  - `okay i have a question how much hardware it needs to do thids like can we use rendr here free tier`
+- **Solution & Fix:**
+  - **Zero-Secrets Hardening:** Extracted `GEMINI_API_KEY`, `TELEGRAM_BOT_TOKEN`, and `STUDIO_ACCESS_KEY` from `config.py` into local `.env`, added `.env.example`, redacted all hardcoded keys/tokens in `CHAT_PROMPTS_AND_FIXES_LOG.md` and `README.md`, created `.gitignore` excluding `.env`, `client_secrets.json`, `youtube_token.pickle`, `authorized_users.json`, `credits_cache.json`, `used_topics.json`, and `chrome_profile/`, and verified with `git grep` before pushing.
+  - **GitHub Repository Created & Pushed:** Published `https://github.com/mehaksandhudev/apex-cinegen-pro` (`main`).
+  - **Smooth Audio-Enabled Showcase MP4s:** Replaced laggy/silent GIFs with `<10 MB` 24fps H.264 + AAC stereo MP4s (`assets/demo_2clip_hd.mp4` `6.6 MB`, `assets/demo_3clip_hd.mp4` `7.4 MB`) linked with clickable cover thumbnails, **Watch YouTube Short** (`-qke-ZRs1ug` for 2-Clip & `Bzwobmkl0bI` for 3-Clip), and **Play MP4 with Sound** badges.
+  - **README Enterprise Overhaul:** Styled after `mehaksandhudev/faceless-youtube-automation` with `flat-square` badges, Table of Contents, top-placed Live Production Showcase, Mermaid architecture, AI Coding Assistant Context, Support & Donations (GitHub Sponsors, PayPal, Buy Me A Coffee), centered Let's Build Something contact block (`mehak-sandhu.in` & `mehaksandhudev@gmail.com`), Proprietary license line, and waving capsule footer.
+  - **Hardware & Hosting Guidance:** Documented that the full Chrome + Playwright + FFmpeg pipeline requires `1.5–2 GB` RAM and residential IP (so Render's `512 MB` free tier will OOM/sleep/trigger CAPTCHAs, whereas Oracle Cloud Always Free or local Windows PC works best).
+
+### Phase 25: Silent Windows Boot Autostart & Single-Instance Lock (2026-11-26)
+- **User Prompts:**
+  - `ok automate this like everytime i open my comp on boot this automation started running not generating video i mean it satrts running so i can command the telegram`
+  - `ok so its one and will one veryt time rifght`
+  - `@CHAT_PROMPTS_AND_FIXES_LOG.md uopdate this with every thig we left out in our convp`
+- **Solution & Fix:**
+  - Created `start_bot_hidden.vbs` launching `C:\Python314\pythonw.exe` silently (`window=0`) on `telegram_bot.py`.
+  - Installed `ApexCineGenTelegramBot.vbs` into Windows Startup (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\`) and added `enable_boot_autostart.bat` / `disable_boot_autostart.bat`.
+  - Added `pythonw.exe` null-console `stdout`/`stderr` redirection to `bot_autostart.log` and an atomic localhost socket lock (`127.0.0.1:47921`) in `telegram_bot.py` `main()` to guarantee only one `@sheruautobot` instance runs at a time without `409 Conflict`.

@@ -59,33 +59,38 @@ def confirm_gate(gate_num: int, title: str, details: list[str]):
 # CHROME CONNECTION HELPER
 # ------------------------------------------------------------------------------
 def ensure_chrome_connected(playwright):
-    """Connects to Chrome on port 9222 or launches it automatically detached."""
+    """Connects to Chrome on port 9222 (IPv4 or IPv6) or launches it automatically detached."""
     print("\n[Step 1] Connecting to Google Chrome...")
-    try:
-        browser = playwright.chromium.connect_over_cdp("http://127.0.0.1:9222")
-        print("  [✓] Connected to running Chrome session on port 9222!")
-        return browser
-    except Exception:
-        print("  [-] Port 9222 not open yet. Launching Chrome with automation port...")
-        chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
-        profile_path = r"c:\Users\mehak\Desktop\sheru automation\chrome_profile"
-        ps_cmd = f'$c = "{chrome_path}"; $a = \'--remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="{profile_path}" https://chatgpt.com https://flow.google.com\'; Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{ CommandLine = "`"$c`" $a" }}'
-        subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True)
-        for _ in range(15):
-            time.sleep(1)
+    cdp_urls = ["http://127.0.0.1:9222", "http://[::1]:9222", "http://localhost:9222"]
+    for url in cdp_urls:
+        try:
+            browser = playwright.chromium.connect_over_cdp(url)
+            print(f"  [✓] Connected to running Chrome session on {url}!")
+            return browser
+        except Exception:
+            pass
+
+    print("  [-] Port 9222 not open yet. Launching Chrome with automation port...")
+    chrome_path = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+    profile_path = r"c:\Users\mehak\Desktop\sheru automation\chrome_profile"
+    ps_cmd = f'$c = "{chrome_path}"; $a = \'--remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="{profile_path}" https://chatgpt.com https://flow.google.com\'; Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{ CommandLine = "`"$c`" $a" }}'
+    subprocess.run(["powershell", "-NoProfile", "-Command", ps_cmd], capture_output=True)
+    for _ in range(15):
+        time.sleep(1)
+        for url in cdp_urls:
             try:
-                browser = playwright.chromium.connect_over_cdp("http://127.0.0.1:9222")
-                print("  [✓] Chrome successfully launched and connected!")
+                browser = playwright.chromium.connect_over_cdp(url)
+                print(f"  [✓] Chrome successfully launched and connected on {url}!")
                 return browser
             except Exception:
                 pass
-        raise RuntimeError("Could not connect to Chrome on port 9222.")
+    raise RuntimeError("Could not connect to Chrome on port 9222.")
 
 # ------------------------------------------------------------------------------
 # STEP 1: CHATGPT PROMPT GENERATION WITH GEMINI VIRAL EVALUATOR
 # ------------------------------------------------------------------------------
-def get_chatgpt_prompts(context, custom_topic: str = None, num_clips: int = 2):
-    print(f"\n[Step 2] ChatGPT + Gemini AI Strategist Pipeline ({num_clips}-Clip Mode)...")
+def get_chatgpt_prompts(context, custom_topic: str = None, num_clips: int = 2, cast_mode: str = "mix"):
+    print(f"\n[Step 2] ChatGPT + Gemini AI Strategist Pipeline ({num_clips}-Clip Mode | Cast: {cast_mode.upper()})...")
     active_template = MASTER_PROMPT_TEMPLATE_3CLIPS if num_clips == 3 else MASTER_PROMPT_TEMPLATE
     chatgpt_page = None
     for page in context.pages:
@@ -164,6 +169,10 @@ def get_chatgpt_prompts(context, custom_topic: str = None, num_clips: int = 2):
         # Submit Master Prompt for 10 ideas
         print("  [*] Submitting master prompt to ChatGPT...")
         master_prompt = active_template.replace("{VIDEO_DURATION}", f"{num_clips * 10} SECONDS")
+        if cast_mode == "sheru":
+            master_prompt += "\n\nIMPORTANT CAST OVERRIDE FOR THIS RUN: ALL 10 ideas MUST star CLASSIC SHERU BHAI himself as the main hero confronting funny animal rivals (NO relatives-only episodes)."
+        elif cast_mode == "relatives":
+            master_prompt += "\n\nIMPORTANT CAST OVERRIDE FOR THIS RUN: ALL 10 ideas MUST star SHERU'S RELATIVES / FAMILY (Sheru's Sister, Wife, Son, Dadi Amma, Chacha, Bua, or Jija Ji) as the main lead."
         send_chatgpt(master_prompt)
         ideas_text = get_latest_reply()
 
@@ -172,7 +181,7 @@ def get_chatgpt_prompts(context, custom_topic: str = None, num_clips: int = 2):
         winning_reason = ""
         winning_title = ""
         for attempt in range(1, 4):
-            decision_type, content, reason = evaluate_and_pick_topic(ideas_text, GEMINI_API_KEY, num_clips=num_clips)
+            decision_type, content, reason = evaluate_and_pick_topic(ideas_text, GEMINI_API_KEY, num_clips=num_clips, cast_mode=cast_mode)
             
             if decision_type == "REROLL":
                 print(f"  [!] Gemini rejected ideas ({reason})")
@@ -360,11 +369,16 @@ def run_flow_pipeline(context, winning_title, clip_prompts):
     
     # Always create a clean new project in Google Flow for a new story
     print("  [*] Creating clean new project in Google Flow...")
-    flow_page.goto("https://flow.google.com")
+    flow_page.goto("https://flow.google.com", wait_until="domcontentloaded", timeout=30000)
     time.sleep(3)
-    new_proj = flow_page.locator('button:has-text("New project"), button:has-text("add New project")').first
-    new_proj.wait_for(state="visible", timeout=15000)
-    new_proj.click()
+    if "/about" in flow_page.url:
+        cta = flow_page.locator('a:has-text("Create with Flow"), button:has-text("Create with Flow"), a:has-text("Get started")').first
+        if cta.count() > 0 and cta.is_visible():
+            cta.click()
+            time.sleep(4)
+    new_proj = flow_page.locator('button.new-project-button, button:has-text("New project"), button:has-text("add New project")').first
+    new_proj.wait_for(state="visible", timeout=45000)
+    new_proj.click(force=True)
     time.sleep(4)
     print(f"  [✓] Project created: {flow_page.url}")
 
@@ -661,22 +675,25 @@ def run_flow_pipeline(context, winning_title, clip_prompts):
     output_final = OUTPUT_DIR / "sheru_final_complete.mp4"
     temp_flow = OUTPUT_DIR / "temp_flow_download.mp4"
 
-    # Trigger download and capture directly via Playwright expect_download
+    # Trigger download and capture directly via Playwright expect_download (30s 3-clip stitching can take 2-4 mins)
     dl_name = None
     try:
-        with flow_page.expect_download(timeout=120000) as dl_info:
+        with flow_page.expect_download(timeout=240000) as dl_info:
             p720.click()
         dl = dl_info.value
         dl_name = dl.suggested_filename
         dl.save_as(str(temp_flow))
-        print(f"\n  [✓] Captured 720p download directly: {dl_name}")
+        if temp_flow.exists() and temp_flow.stat().st_size > 1000000:
+            print(f"\n  [✓] Captured 720p download directly: {dl_name} ({temp_flow.stat().st_size / (1024*1024):.2f} MB)")
+        else:
+            raise RuntimeError("Saved download was empty or too small (<1 MB).")
     except Exception as dl_err:
         print(f"\n  [!] Direct expect_download fallback ({dl_err}); scanning Downloads & Temp...")
         new_file = None
         start = time.time()
-        while time.time() - start < 90:
+        while time.time() - start < 150:
             after_files = set(downloads_dir.glob("*.*"))
-            diff = [f for f in (after_files - before_files) if f.suffix.lower() in [".mp4", ".zip"]]
+            diff = [f for f in (after_files - before_files) if f.suffix.lower() in [".mp4", ".zip"] and f.stat().st_size > 1000000]
             crdownloads = list(downloads_dir.glob("*.crdownload"))
             after_temp = set(temp_dir.glob("playwright-artifacts-*/*"))
             diff_temp = [f for f in (after_temp - before_temp) if f.stat().st_size > 1000000]
@@ -688,19 +705,22 @@ def run_flow_pipeline(context, winning_title, clip_prompts):
                 break
             time.sleep(2)
 
-        if new_file and new_file.exists():
+        if new_file and new_file.exists() and new_file.stat().st_size > 1000000:
             shutil.copy2(new_file, temp_flow)
             dl_name = new_file.name
         else:
-            cutoff = time.time() - 180
-            recent_dl = [f for f in downloads_dir.glob("*.mp4") if f.stat().st_mtime > cutoff]
+            cutoff = time.time() - 240
+            recent_dl = [f for f in downloads_dir.glob("*.mp4") if f.stat().st_mtime > cutoff and f.stat().st_size > 1000000]
             recent_artifacts = [f for f in temp_dir.glob("playwright-artifacts-*/*") if f.stat().st_mtime > cutoff and f.stat().st_size > 1000000]
             candidates = sorted(recent_dl + recent_artifacts, key=lambda p: p.stat().st_mtime, reverse=True)
             if candidates:
                 shutil.copy2(candidates[0], temp_flow)
                 dl_name = candidates[0].name
             else:
-                raise RuntimeError("Failed to detect newly downloaded video file from Google Flow.")
+                raise RuntimeError("Failed to detect valid (>1 MB) newly downloaded video file from Google Flow.")
+
+    if not temp_flow.exists() or temp_flow.stat().st_size < 1000000:
+        raise RuntimeError("Downloaded Flow video is empty or corrupted (<1 MB). Aborting before FFmpeg.")
             
     # Probe downloaded scene duration
     probe_raw = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration,size', '-of', 'default=noprint_wrappers=1', str(temp_flow)], capture_output=True, text=True)
@@ -731,8 +751,11 @@ def run_flow_pipeline(context, winning_title, clip_prompts):
 
     # Final Duration Verification
     probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration,size', '-of', 'default=noprint_wrappers=1:nokey=1', str(output_final)], capture_output=True, text=True)
-    probe_lines = probe.stdout.strip().split("\n")
-    dur = float(probe_lines[0]) if probe_lines else 0.0
+    probe_lines = [ln.strip() for ln in probe.stdout.strip().splitlines() if ln.strip()]
+    try:
+        dur = float(probe_lines[0]) if probe_lines else 0.0
+    except Exception:
+        dur = 0.0
 
     # GATE 7 VERIFICATION
     clip_chain = " + ".join([f"Clip {i}" for i in range(1, num_clips + 1)]) + " + Outro"
@@ -809,15 +832,18 @@ def main():
     print_creator_terminal_banner()
     eval_only = "--eval-only" in sys.argv or "-e" in sys.argv
     
-    # Parse batch count, clip count, and topic
+    # Parse batch count, clip count, cast mode, and topic
     batch_count = 1
     num_clips = 2
+    cast_mode = "mix"
     custom_topic = None
     for i, arg in enumerate(sys.argv):
         if arg in ["--batch", "-b"] and i + 1 < len(sys.argv) and sys.argv[i+1].isdigit():
             batch_count = max(1, int(sys.argv[i+1]))
         elif arg in ["--clips", "-c"] and i + 1 < len(sys.argv) and sys.argv[i+1].isdigit():
             num_clips = 3 if int(sys.argv[i+1]) >= 3 else 2
+        elif arg == "--cast" and i + 1 < len(sys.argv) and sys.argv[i+1].lower() in ["sheru", "relatives", "mix"]:
+            cast_mode = sys.argv[i+1].lower()
         elif arg in ["--topic", "-t"] and i + 1 < len(sys.argv):
             custom_topic = sys.argv[i+1]
             
@@ -844,7 +870,7 @@ def main():
                 print(f"  🎬 EXECUTING BATCH ITERATION {iteration} OF {batch_count} ({num_clips}-Clip Mode)")
                 print(f"#"*65 + "\n")
                 
-            winning_title, clip_prompts = get_chatgpt_prompts(context, custom_topic=custom_topic, num_clips=num_clips)
+            winning_title, clip_prompts = get_chatgpt_prompts(context, custom_topic=custom_topic, num_clips=num_clips, cast_mode=cast_mode)
             
             if eval_only:
                 print("\n" + "="*65)
